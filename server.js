@@ -14,6 +14,24 @@ const DYNASTIES = [
  {id:'cyborg',name:'Cyborg',admin:'VEX-9',materials:['Circuito avanzato','Nucleo energetico','Lega sintetica']}
 ];
 
+// Item del deposito visibili ai player in ogni dinastia, oltre ai materiali
+// propri della dinastia: monete, maschere e armi del sistema NIGHTFALL.
+function depositItems(d) {
+  return [
+    { name: 'Monete dinastiche (' + d.name + ')', category: '🪙 Monete', note: 'Da dare agli umani dopo aver raccontato la storia della dinastia' },
+    { name: 'Moneta normale (giocatori)', category: '🪙 Monete', note: 'Moneta normale dei giocatori' },
+    { name: 'Maschera gas e radioattiva', category: '😷 Protezione', note: 'Per le zone gas e radioattive' },
+    { name: 'Propital (siringhe anti infezione)', category: '💉 Medico', note: 'Siringhe anti infezione' },
+    { name: 'Arma base (rami, arbusti, sassi)', category: '⚔️ Armi', note: 'Costruibile dai player per potersi sempre muovere' },
+    { name: 'Arma della stirpe (' + d.name + ')', category: '⚔️ Armi', note: 'Arma propria della dinastia' },
+    ...d.materials.map(m => ({ name: m, category: '📦 Materiali dinastia', note: '' }))
+  ];
+}
+DYNASTIES.forEach(d => {
+  d.items = depositItems(d);
+  d.materials = d.items.map(i => i.name);
+});
+
 let db = { users: [], movements: [], sessions: {} };
 let pool = null;
 const storageMode = DATABASE_URL ? 'postgres' : 'file';
@@ -101,6 +119,36 @@ function body(req) { return new Promise(r => { let d = ''; req.on('data', c => d
 function user(req) { const c = (req.headers.cookie || '').match(/sid=([^;]+)/); if (!c) return null; const id = db.sessions[c[1]]; return db.users.find(u => u.id === id) || null; }
 function pub(u) { return u ? { id: u.id, name: u.name, dynasty: u.dynasty, role: u.role } : null; }
 
+// Giacenza per dinastia: TUTTI gli item del catalogo (anche a quantità 0,
+// così i player vedono cosa deve esserci in deposito, es. le monete
+// dinastiche) + eventuali item liberi depositati. Il gestore vede tutte
+// le dinastie, un player solo la propria.
+function buildDeposits(u) {
+  const stock = {};
+  db.movements.forEach(m => {
+    if (m.type === 'deposit' || m.type === 'withdraw') {
+      const k = m.dynasty + '|' + m.material;
+      stock[k] = (stock[k] || 0) + (m.type === 'deposit' ? m.qty : -m.qty);
+    }
+  });
+  const visible = u.role === 'owner' ? DYNASTIES : DYNASTIES.filter(d => d.id === u.dynasty);
+  const deposits = visible.map(d => {
+    const items = d.items.map(i => ({ ...i, qty: stock[d.id + '|' + i.name] || 0 }));
+    const known = new Set(d.items.map(i => i.name));
+    Object.keys(stock)
+      .filter(k => k.startsWith(d.id + '|') && !known.has(k.slice(d.id.length + 1)))
+      .forEach(k => items.push({ name: k.slice(d.id.length + 1), category: '📦 Altri item', note: '', qty: stock[k] }));
+    return {
+      id: d.id, name: d.name, admin: d.admin, items,
+      totalQty: items.reduce((s, i) => s + Math.max(0, i.qty), 0),
+      presentCount: items.filter(i => i.qty > 0).length
+    };
+  });
+  const visibleStock = {};
+  visible.forEach(d => Object.keys(stock).filter(k => k.startsWith(d.id + '|')).forEach(k => { visibleStock[k] = stock[k]; }));
+  return { deposits, stock: visibleStock };
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
@@ -131,8 +179,8 @@ const server = http.createServer(async (req, res) => {
     const u = user(req); if (!u) return send(res, 401, { error: 'Accedi prima' });
     if (url.pathname === '/api/movements' && req.method === 'GET') {
       const list = db.movements.filter(m => u.role === 'owner' || m.dynasty === u.dynasty).slice().reverse();
-      const stock = {}; db.movements.forEach(m => { if (m.type === 'deposit' || m.type === 'withdraw') { const k = m.dynasty + '|' + m.material; stock[k] = (stock[k] || 0) + (m.type === 'deposit' ? m.qty : -m.qty); } });
-      return send(res, 200, { movements: list, stock, users: db.users.map(pub) });
+      const { deposits, stock } = buildDeposits(u);
+      return send(res, 200, { movements: list, deposits, stock, users: db.users.map(pub) });
     }
     if (url.pathname === '/api/movements' && req.method === 'POST') {
       const b = await body(req);
