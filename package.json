@@ -1,1 +1,14 @@
-{"engines":{"node":">=18"},"name":"gestionale-dinastie","private":true,"scripts":{"start":"node server.js"},"version":"1.0.0"}
+{
+  "name": "gestionale-dinastie",
+  "version": "1.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}
