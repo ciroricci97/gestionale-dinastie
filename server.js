@@ -14,18 +14,44 @@ const DYNASTIES = [
  {id:'cyborg',name:'Cyborg',admin:'VEX-9',materials:['Circuito avanzato','Nucleo energetico','Lega sintetica']}
 ];
 
+// Materiali dinastici e cibi/bevande dettati da Ciro. Ogni item del
+// catalogo si vende, deposita e preleva allo stesso modo, a 30 al pezzo.
+const DYNASTY_MATERIALS = {
+  vampiri: ['Carbonio'],
+  demoni: ['Papavero'],
+  lycan: ['Ephedra']
+};
+const DYNASTY_FOODS = {
+  angeli: [['Luce antica', 'Cibo'], ['Fonte pura', 'Bevanda']],
+  'angeli-ombra': [['Cenere', 'Cibo'], ['Acqua torbita', 'Bevanda']],
+  demoni: [['Cuore dannato', 'Cibo'], ['Nettare del supplizio', 'Bevanda']],
+  vampiri: [['Crepuscolo', 'Cibo'], ['Sangue antico', 'Bevanda']],
+  ghoul: [['Fegato decomposto', 'Cibo'], ['Putris', 'Bevanda']],
+  necromanti: [['Ricciarelli', 'Cibo'], ['Linfa di fata', 'Bevanda']],
+  draghi: [['Lava', 'Cibo'], ['Fiamma antica', 'Bevanda']],
+  lycan: [["Stufato d'ossa", 'Cibo'], ['Birra', 'Bevanda']],
+  cyborg: [['Cavi elettrici', 'Cibo'], ['Olio di motore', 'Bevanda']]
+};
+
 // Item del deposito visibili ai player in ogni dinastia, oltre ai materiali
 // propri della dinastia: monete, maschere e armi del sistema NIGHTFALL.
 function depositItems(d) {
-  return [
+  const items = [
     { name: 'Monete dinastiche (' + d.name + ')', category: '🪙 Monete', note: 'Da dare agli umani dopo aver raccontato la storia della dinastia' },
     { name: 'Moneta normale (giocatori)', category: '🪙 Monete', note: 'Moneta normale dei giocatori' },
     { name: 'Maschera gas e radioattiva', category: '😷 Protezione', note: 'Per le zone gas e radioattive' },
     { name: 'Propital (siringhe anti infezione)', category: '💉 Medico', note: 'Siringhe anti infezione' },
     { name: 'Arma base (rami, arbusti, sassi)', category: '⚔️ Armi', note: 'Costruibile dai player per potersi sempre muovere' },
     { name: 'Arma della stirpe (' + d.name + ')', category: '⚔️ Armi', note: 'Arma propria della dinastia' },
+    ...['Rame','Ferro','Oro','Argento','Piombo','Zinco','Metallo','Diamanti'].map(m => ({ name: m, category: '⛏️ Materiali base raccoglibili', note: '' })),
+    ...(DYNASTY_MATERIALS[d.id] || []).map(m => ({ name: m, category: '✨ Materiali dinastici', note: '' })),
+    ...(DYNASTY_FOODS[d.id] || []).map(([name, kind]) => ({ name, category: '🍽️ Cibi dinastici', note: kind })),
     ...d.materials.map(m => ({ name: m, category: '📦 Materiali dinastia', note: '' }))
   ];
+  // Niente doppioni con lo stesso nome: Sangue antico è già un materiale
+  // dei Vampiri e resta una sola riga, con la stessa giacenza.
+  const seen = new Set();
+  return items.filter(i => !seen.has(i.name) && seen.add(i.name));
 }
 DYNASTIES.forEach(d => {
   d.items = depositItems(d);
