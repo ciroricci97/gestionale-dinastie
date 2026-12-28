@@ -1,15 +1,23 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gestionale Dinastie — NIGHTFALL RP V2</title>
-<style>body{font-family:system-ui;background:#0d0a14;color:#eee;margin:0;padding:20px}main{max-width:900px;margin:auto}h1{color:#c9a227}.card{background:#1a1426;border:1px solid #3a2d55;border-radius:14px;padding:18px;margin:14px 0}input,select,button{width:100%;padding:12px;margin:6px 0;border-radius:9px;border:1px solid #554;border:none;box-sizing:border-box}button{background:#7b1e2b;color:#fff;font-weight:700;cursor:pointer}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:650px){.row{grid-template-columns:1fr}}table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;border-bottom:1px solid #443;text-align:left}.err{color:#ff8a8a}.ok{color:#9fe8a9}small{color:#bbb}.dep{border:1px solid #3a2d55;border-radius:12px;padding:12px;margin:12px 0}.dep h3{margin:4px 0;color:#c9a227}.qty{font-weight:800;font-size:17px;white-space:nowrap}.zero{color:#999}.present{color:#9fe8a9}tr.coin td{background:rgba(201,162,39,.12)}</style></head>
+<style>body{font-family:system-ui;background:#0d0a14;color:#eee;margin:0;padding:20px}main{max-width:900px;margin:auto}h1{color:#c9a227}.card{background:#1a1426;border:1px solid #3a2d55;border-radius:14px;padding:18px;margin:14px 0}input,select,button{width:100%;padding:12px;margin:6px 0;border-radius:9px;border:1px solid #554;border:none;box-sizing:border-box}button{background:#7b1e2b;color:#fff;font-weight:700;cursor:pointer}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:650px){.row{grid-template-columns:1fr}}table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;border-bottom:1px solid #443;text-align:left}.err{color:#ff8a8a}.ok{color:#9fe8a9}small{color:#bbb}.dep{border:1px solid #3a2d55;border-radius:12px;padding:12px;margin:12px 0}.dep h3{margin:4px 0;color:#c9a227}.qty{font-weight:800;font-size:17px;white-space:nowrap}.zero{color:#999}.present{color:#9fe8a9}tr.coin td{background:rgba(201,162,39,.12)}
+.itemgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px;margin-top:10px}
+.itemcard{background:#120d1e;border:1px solid #45335f;border-radius:12px;padding:10px;text-align:center;position:relative;min-height:150px}
+.itemimg{height:76px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:52px;background:radial-gradient(circle at 50% 35%,#3b2a55,#171126 72%);border:1px solid #55406f;margin-bottom:8px;text-shadow:0 4px 14px #000}
+.itemname{font-weight:800;line-height:1.2}.itemcat{font-size:12px;color:#bbb;margin-top:4px;line-height:1.25}
+.itembadge{position:absolute;top:8px;right:8px;background:#7b1e2b;color:#fff;border:1px solid #c9a227;border-radius:999px;min-width:30px;padding:3px 7px;font-weight:900}
+.itemcard.zero .itemimg{filter:grayscale(.45);opacity:.72}.itemcard.zero .itembadge{background:#333;color:#ccc}
+#itemPreview{display:flex;align-items:center;gap:12px;background:#120d1e;border:1px solid #45335f;border-radius:12px;padding:10px;margin:6px 0}
+#itemPreview .itemimg{width:76px;height:64px;margin:0;flex:0 0 auto}</style></head>
 <body><main><h1>🩸 Gestionale Dinastie</h1><p>NIGHTFALL RP V2 — vendita 30 al pezzo: <b>40% a te, 60% alla dinastia</b></p>
 <div id="auth" class="card"><h2>Accedi / Registrati</h2><input id="name" placeholder="Nome in game"><input id="pass" type="password" placeholder="Password"><label>Dinastia (solo registrazione)</label><select id="dyn"></select><div class="row"><button onclick="auth('login')">Accedi</button><button onclick="auth('register')">Registrati</button></div><p id="msg" class="err"></p><small>Il primo account creato diventa Creatore/Admin/Gestore di tutte le dinastie.</small></div>
 <div id="app" style="display:none">
 <div class="card"><h2 id="who"></h2><button onclick="logout()">Esci</button><div id="admins"></div></div>
 <div class="card"><h2>Segna movimento</h2><label>Dinastia</label><select id="mdyn" onchange="materials()"></select>
 <label>Tipo</label><select id="type"><option value="sale">Vendita materiale (30/pezzo)</option><option value="deposit">Deposito in dinastia</option><option value="withdraw">Prelievo dal deposito</option></select>
-<label>Materiale</label><select id="material"></select><input id="custom" placeholder="Oppure materiale libero (opzionale)">
+<label>Materiale</label><select id="material" onchange="previewItem()"></select><div id="itemPreview"></div><input id="custom" placeholder="Oppure materiale libero (opzionale)">
 <label>Quantità</label><input id="qty" type="number" min="1" value="1"><p id="calc" class="ok"></p>
 <button onclick="add()">Registra</button><p id="msg2" class="err"></p></div>
-<div class="card"><h2>📦 Deposito dinastia — item visibili ai player</h2><p><small>Qui si vedono tutti gli item del deposito, anche quelli a <b>0</b> da rifornire: <b>monete dinastiche</b> (da dare agli umani dopo aver raccontato la storia), moneta normale, maschere gas/radioattive, Propital (siringhe anti infezione), armi base e armi della stirpe, materiali della dinastia.</small></p><div id="stock"></div></div>
+<div class="card"><h2>📦 Deposito dinastia — item visibili ai player</h2><p><small>Qui si vedono le immagini di tutti gli item del deposito, anche quelli a <b>0</b> da rifornire: <b>monete dinastiche</b> (da dare agli umani dopo aver raccontato la storia), moneta normale, maschere gas/radioattive, Propital (siringhe anti infezione), armi base e armi della stirpe, materiali della dinastia.</small></p><div id="stock"></div></div>
 <div class="card"><h2>Storico</h2><div style="overflow:auto"><table><thead><tr><th>Data</th><th>Chi</th><th>Dinastia</th><th>Tipo</th><th>Materiale</th><th>Qtà</th><th>Totale</th><th>A te 40%</th><th>Dinastia 60% da consegnare</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></div>
 </div></main>
 <script>
@@ -17,8 +25,26 @@ let D=[],ME=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(p,o={}){const r=await fetch(p,{headers:{'Content-Type':'application/json'},...o});const j=await r.json();if(!r.ok)throw new Error(j.error||'Errore');return j}
+
+const ITEM_ICONS={
+'Luce antica':'🌟','Fonte pura':'💧','Cenere':'🌫️','Acqua torbita':'🫙','Cuore dannato':'🫀','Nettare del supplizio':'🍷','Crepuscolo':'🩸','Sangue antico':'🍷','Fegato decomposto':'🥩','Putris':'🧪','Ricciarelli':'🍪','Linfa di fata':'✨','Lava':'🌋','Fiamma antica':'🔥','Stufato d\'ossa':'🍲','Birra':'🍺','Cavi elettrici':'🔌','Olio di motore':'🛢️',
+'Rame':'🟠','Ferro':'⚙️','Oro':'🟡','Argento':'⚪','Piombo':'🔘','Zinco':'🔩','Metallo':'🧱','Diamanti':'💎','Carbonio':'⬛','Papavero':'🌺','Ephedra':'🌿',
+'Piuma celeste':'🪶','Luce pura':'☀️','Essenza angelica':'👼','Piuma d\'ombra':'🖤','Essenza crepuscolare':'🌘','Polvere lunare':'🌙','Zolfo infernale':'🟨','Corno demoniaco':'😈','Anima dannata':'👻','Sangue di neonato':'🩸','Essenza vampirica':'🧛','Siero ghoul':'💉','Organo mutato':'🧬','Carne rigenerante':'🍖','Polvere di tomba':'⚱️','Essenza spiritica':'👻','Osso rituale':'🦴','Scaglia di drago':'🐉','Fuoco draconico':'🔥','Cristallo elementale':'🔮','Pelliccia lunare':'🐺','Zanna di lupo':'🦷','Essenza ferina':'🐾','Circuito avanzato':'💾','Nucleo energetico':'🔋','Lega sintetica':'🤖',
+'Maschera gas e radioattiva':'😷','Propital (siringhe anti infezione)':'💉','Arma base (rami, arbusti, sassi)':'🪓'
+};
+function itemIcon(i){const n=typeof i==='string'?i:i.name;const c=typeof i==='string'?'':(i.category||'');
+ if(ITEM_ICONS[n])return ITEM_ICONS[n];
+ if(n.startsWith('Monete dinastiche'))return '🪙';
+ if(n.startsWith('Moneta normale'))return '💰';
+ if(n.startsWith('Arma della stirpe'))return '⚔️';
+ if(c.includes('Cibi'))return '🍽️';
+ if(c.includes('Materiali base'))return '⛏️';
+ if(c.includes('Monete'))return '🪙';
+ if(c.includes('Armi'))return '⚔️';
+ return '📦';}
+function previewItem(){const d=D.find(x=>x.id===$('mdyn').value);const items=d&&d.items?d.items:[];const i=items.find(x=>x.name===$('material').value)||{name:$('material').value,category:''};$('itemPreview').innerHTML=`<div class="itemimg">${itemIcon(i)}</div><div><b>${esc(i.name||'')}</b><br><small>${esc(i.category||'')} ${i.note?'· '+esc(i.note):''}</small></div>`}
 function fillDyn(){const h=D.map(d=>`<option value="${d.id}">${d.name} — Admin: ${d.admin}</option>`).join('');$('dyn').innerHTML=h;$('mdyn').innerHTML=h;$('admins').innerHTML='<h3>Admin per dinastia</h3>'+D.map(d=>`${d.name}: <b>${d.admin}</b>`).join(' · ')}
-function materials(){const d=D.find(x=>x.id===$('mdyn').value);const items=d&&d.items?d.items:(d?d.materials:[]).map(m=>({name:m,category:'Materiali'}));const cats=[...new Set(items.map(i=>i.category))];$('material').innerHTML=cats.map(c=>`<optgroup label="${esc(c)}">`+items.filter(i=>i.category===c).map(i=>`<option value="${esc(i.name)}">${esc(i.name)}</option>`).join('')+'</optgroup>').join('')}
+function materials(){const d=D.find(x=>x.id===$('mdyn').value);const items=d&&d.items?d.items:(d?d.materials:[]).map(m=>({name:m,category:'Materiali'}));const cats=[...new Set(items.map(i=>i.category))];$('material').innerHTML=cats.map(c=>`<optgroup label="${esc(c)}">`+items.filter(i=>i.category===c).map(i=>`<option value="${esc(i.name)}">${itemIcon(i)} ${esc(i.name)}</option>`).join('')+'</optgroup>').join('');previewItem()}
 function calc(){const q=+$('qty').value||0;$('calc').textContent=$('type').value==='sale'?`Totale ${q*30} — a te ${Math.round(q*30*.4)} (40%), alla dinastia ${q*30-Math.round(q*30*.4)} (60%)`:''}
 document.addEventListener('input',calc);
 async function init(){const j=await api('/api/me');D=j.dynasties;ME=j.user;fillDyn();if(ME)show();calc()}
@@ -27,10 +53,10 @@ async function show(){$('auth').style.display='none';$('app').style.display='blo
  $('who').textContent=ME.name+(ME.role==='owner'?' · Creatore · Admin · Gestore di tutte le dinastie':' · '+(d?d.name:''));
  $('mdyn').value=ME.dynasty;$('mdyn').disabled=ME.role!=='owner';materials();await load()}
 async function load(){const j=await api('/api/movements');
- $('stock').innerHTML=(j.deposits||[]).map(dep=>`<div class="dep"><h3>${esc(dep.name)} — Admin: ${esc(dep.admin)}</h3><p><small>${dep.presentCount}/${dep.items.length} item presenti · ${dep.totalQty} pezzi in deposito</small></p><div style="overflow:auto"><table><thead><tr><th>Item</th><th>Tipo</th><th>In deposito</th></tr></thead><tbody>`+
-  dep.items.map(i=>`<tr class="${i.name.startsWith('Monete dinastiche')?'coin':''}"><td><b>${esc(i.name)}</b>${i.note?`<br><small>${esc(i.note)}</small>`:''}</td><td>${esc(i.category)}</td><td class="qty ${i.qty>0?'present':'zero'}">${i.qty}${i.qty>0?'':' — da rifornire'}</td></tr>`).join('')+
-  `</tbody></table></div></div>`).join('')||'Deposito vuoto';
- $('rows').innerHTML=j.movements.map(m=>{const d=D.find(x=>x.id===m.dynasty);return `<tr><td>${new Date(m.date).toLocaleString('it-IT')}</td><td>${esc(m.userName)}</td><td>${esc(d?d.name:m.dynasty)}</td><td>${{sale:'Vendita',deposit:'Deposito',withdraw:'Prelievo'}[m.type]}</td><td>${esc(m.material)}</td><td>${m.qty}</td><td>${m.total??''}</td><td>${m.playerShare??''}</td><td>${m.dynastyShare??''}</td><td><button onclick="del(${m.id})">✕</button></td></tr>`}).join('')}
+ $('stock').innerHTML=(j.deposits||[]).map(dep=>`<div class="dep"><h3>${esc(dep.name)} — Admin: ${esc(dep.admin)}</h3><p><small>${dep.presentCount}/${dep.items.length} item presenti · ${dep.totalQty} pezzi in deposito</small></p><div class="itemgrid">`+
+  dep.items.map(i=>`<div class="itemcard ${i.qty>0?'':'zero'}"><div class="itembadge">×${i.qty}</div><div class="itemimg" title="${esc(i.name)}">${itemIcon(i)}</div><div class="itemname">${esc(i.name)}</div><div class="itemcat">${esc(i.category)}${i.note?'<br>'+esc(i.note):''}<br>${i.qty>0?'In deposito':'Da rifornire'}</div></div>`).join('')+
+  `</div></div>`).join('')||'Deposito vuoto';
+ $('rows').innerHTML=j.movements.map(m=>{const d=D.find(x=>x.id===m.dynasty);return `<tr><td>${new Date(m.date).toLocaleString('it-IT')}</td><td>${esc(m.userName)}</td><td>${esc(d?d.name:m.dynasty)}</td><td>${{sale:'Vendita',deposit:'Deposito',withdraw:'Prelievo'}[m.type]}</td><td>${itemIcon(m.material)} ${esc(m.material)}</td><td>${m.qty}</td><td>${m.total??''}</td><td>${m.playerShare??''}</td><td>${m.dynastyShare??''}</td><td><button onclick="del(${m.id})">✕</button></td></tr>`}).join('')}
 async function add(){try{await api('/api/movements',{method:'POST',body:JSON.stringify({dynasty:$('mdyn').value,type:$('type').value,material:$('custom').value.trim()||$('material').value,qty:+$('qty').value})});$('msg2').textContent='';await load()}catch(e){$('msg2').textContent=e.message}}
 async function del(id){if(confirm('Annullare questo movimento?')){await api('/api/movements/'+id,{method:'DELETE'});await load()}}
 async function logout(){await api('/api/logout',{method:'POST'});location.reload()}
